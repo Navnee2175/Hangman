@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hangman!</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!--
+    HANGMAN GAME - README
+    
+    To customize:
+    1. Edit word lists in main.js (WORDS object)
+    2. Adjust difficulty settings in main.js (DIFFICULTY_CONFIG)
+    3. Modify animation order in main.js (HANGMAN_PARTS array)
+    4. Deploy to GitHub Pages by pushing to a repo and enabling Pages in settings
+    
+    Game features:
+    - Animated SVG hangman that draws parts per wrong guess
+    - Responsive design for desktop & mobile
+    - On-screen keyboard + physical keyboard support
+    - Streak tracking with localStorage
+    - Sound effects (optional)
+    - Accessibility features
+    -->
+    
+    <div class="game-container">
+        <header class="game-header">
+            <h1>🎯 Hangman!</h1>
+        </header>
+        
+        <div class="controls-row">
+            <div class="control-group">
+                <label for="category-select">Category:</label>
+                <select id="category-select">
+                    <option value="animals">Animals</option>
+                    <option value="food">Food</option>
+                    <option value="countries">Countries</option>
+                    <option value="tech">Tech</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label for="difficulty-select">Difficulty:</label>
+                <select id="difficulty-select">
+                    <option value="easy">Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                </select>
+            </div>
+            
+            <button id="new-game-btn" class="btn btn-primary">New Game</button>
+            
+            <div class="control-group">
+                <label for="sound-toggle">Sound:</label>
+                <button id="sound-toggle" class="btn btn-toggle" aria-pressed="true">🔊</button>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="hangman-container">
+                <svg id="hangman-svg" viewBox="0 0 300 400" aria-label="Hangman drawing">
+                    <!-- Gallows (always visible) -->
+                    <g id="gallows">
+                        <line x1="50" y1="350" x2="250" y2="350" stroke="#8B4513" stroke-width="8" class="gallows-base"/>
+                        <line x1="150" y1="350" x2="150" y2="50" stroke="#8B4513" stroke-width="8" class="gallows-post"/>
+                        <line x1="150" y1="50" x2="250" y2="50" stroke="#8B4513" stroke-width="8" class="gallows-beam"/>
+                        <line x1="250" y1="50" x2="250" y2="80" stroke="#8B4513" stroke-width="4" class="gallows-rope"/>
+                    </g>
+                    
+                    <!-- Body parts (appear on wrong guesses) -->
+                    <g id="body-parts">
+                        <!-- Head -->
+                        <circle id="head" cx="250" cy="100" r="20" stroke="#000" stroke-width="3" fill="none" class="body-part hidden"/>
+                        
+                        <!-- Torso -->
+                        <line id="torso" x1="250" y1="120" x2="250" y2="200" stroke="#000" stroke-width="3" class="body-part hidden"/>
+                        
+                        <!-- Left Arm -->
+                        <line id="left-arm" x1="250" y1="140" x2="220" y2="170" stroke="#000" stroke-width="3" class="body-part hidden"/>
+                        
+                        <!-- Right Arm -->
+                        <line id="right-arm" x1="250" y1="140" x2="280" y2="170" stroke="#000" stroke-width="3" class="body-part hidden"/>
+                        
+                        <!-- Left Leg -->
+                        <line id="left-leg" x1="250" y1="200" x2="220" y2="250" stroke="#000" stroke-width="3" class="body-part hidden"/>
+                        
+                        <!-- Right Leg -->
+                        <line id="right-leg" x1="250" y1="200" x2="280" y2="250" stroke="#000" stroke-width="3" class="body-part hidden"/>
+                        
+                        <!-- Eyes (appear on lose) -->
+                        <circle id="eye-left" cx="245" cy="95" r="2" fill="#000" class="eye hidden"/>
+                        <circle id="eye-right" cx="255" cy="95" r="2" fill="#000" class="eye hidden"/>
+                    </g>
+                </svg>
+            </div>
+            
+            <div class="game-info">
+                <div class="word-display" id="word-display" aria-label="Word to guess"></div>
+                
+                <div class="status-bar">
+                    <div class="lives-display">
+                        <span class="lives-label">Lives:</span>
+                        <span id="lives-count">8</span>
+                        <span id="lives-hearts">❤️❤️❤️❤️❤️❤️❤️❤️</span>
+                    </div>
+                    
+                    <div class="wrong-letters">
+                        <span class="wrong-label">Wrong:</span>
+                        <span id="wrong-letters-display"></span>
+                    </div>
+                    
+                    <div class="streak-info">
+                        <span class="streak-label">Streak:</span>
+                        <span id="current-streak">0</span>
+                        <span class="best-label">Best:</span>
+                        <span id="best-streak">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="keyboard-container">
+            <div id="keyboard" class="keyboard" role="group" aria-label="Letter keyboard"></div>
+        </div>
+        
+        <div class="bottom-controls">
+            <button id="hint-btn" class="btn btn-secondary" disabled>💡 Hint (1 left)</button>
+        </div>
+    </div>
+    
+    <!-- Win/Lose Modal -->
+    <div id="result-modal" class="modal hidden" role="dialog" aria-labelledby="modal-title">
+        <div class="modal-content">
+            <h2 id="modal-title"></h2>
+            <p id="modal-message"></p>
+            <div id="modal-animation"></div>
+            <button id="play-again-btn" class="btn btn-primary">Play Again</button>
+        </div>
+    </div>
+    
+    <!-- Audio elements for sound effects -->
+    <audio id="correct-sound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT" type="audio/wav">
+    </audio>
+    <audio id="wrong-sound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT" type="audio/wav">
+    </audio>
+    <audio id="win-sound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT" type="audio/wav">
+    </audio>
+    
+    <script src="main.js"></script>
+</body>
+</html>
